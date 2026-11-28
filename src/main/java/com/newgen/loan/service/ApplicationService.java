@@ -21,6 +21,8 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.io.IOException;
+import java.nio.file.Path;
 
 public class ApplicationService {
 
@@ -241,6 +243,97 @@ public class ApplicationService {
                                 : "Rejected: " + a.getEligibilityReasons());
                 conn.commit();
                 return a;
+            } catch (Exception e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+        public LoanApplication decide(int applicationId, Status target,
+                                  String reviewerCode, String reason)
+            throws ValidationException, SQLException {
+        List<String> errors = new ArrayList<>();
+        if (target != Status.APPROVED && target != Status.REJECTED) {
+            errors.add("A reviewer can only approve or reject");
+        }
+        if (reviewerCode == null || reviewerCode.isBlank()) {
+            errors.add("Reviewer code is required");
+        }
+        if (target == Status.REJECTED && (reason == null || reason.isBlank())) {
+            errors.add("Rejection reason is required");
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+
+        try (Connection conn = DbConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                LoanApplication a = appDao.findById(conn, applicationId);
+                if (a == null) {
+                    throw new ValidationException(List.of("Application not found"));
+                }
+                if (a.getStatus() != Status.UNDER_REVIEW
+                        || !a.getStatus().canMoveTo(target)) {
+                    throw new ValidationException(List.of(
+                            "Invalid transition: only UNDER_REVIEW can be decided (this one is "
+                                    + a.getStatus() + ")"));
+                }
+
+                LocalDateTime now = BusinessClock.now();
+                Status old = a.getStatus();
+                a.setStatus(target);
+                a.setDecidedAt(now);
+                a.setReviewerCode(reviewerCode);
+                a.setDecisionReason((reason == null || reason.isBlank())
+                        ? "Approved by reviewer" : reason.trim());
+
+                if (appDao.updateDecision(conn, a) != 1) {
+                    throw new ValidationException(List.of("Decision could not be saved"));
+                }
+                historyDao.insert(conn, applicationId,
+                        target == Status.APPROVED ? "APPROVE" : "REJECT",
+                        old, target, reviewerCode, now, a.getDecisionReason());
+                conn.commit();
+                return a;
+            } catch (Exception e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+        public Path generateForm(int applicationId, String userCode)
+            throws ValidationException, SQLException {
+        try (Connection conn = DbConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                LoanApplication a = appDao.findById(conn, applicationId);
+                if (a == null) {
+                    throw new ValidationException(List.of("Application not found"));
+                }
+                if (a.getStatus() != Status.APPROVED) {
+                    throw new ValidationException(List.of(
+                            "Application Form can be generated only for APPROVED applications"
+                                    + " (this one is " + a.getStatus() + ")"));
+                }
+                Customer c = customerDao.findById(a.getCustomerId());
+                if (c == null) {
+                    throw new ValidationException(List.of("Customer not found for this application"));
+                }
+
+                Path file;
+                try {
+                    file = ApplicationFormGenerator.generate(a, c);
+                } catch (IOException e) {
+                    throw new ValidationException(List.of(
+                            "Could not write the form file: " + e.getMessage()));
+                }
+
+                historyDao.insert(conn, applicationId, "FORM_GENERATED",
+                        Status.APPROVED, Status.APPROVED, userCode, BusinessClock.now(),
+                        "Application Form: " + file);
+                conn.commit();
+                return file;
             } catch (Exception e) {
                 conn.rollback();
                 throw e;

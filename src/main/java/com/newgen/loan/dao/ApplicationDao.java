@@ -149,6 +149,19 @@ public class ApplicationDao {
             return ps.executeUpdate();
         }
     }
+        public int updateDecision(Connection conn, LoanApplication a) throws SQLException {
+        String sql = "UPDATE loan_application SET status = ?, decided_at = ?, "
+                + "reviewer_code = ?, decision_reason = ? "
+                + "WHERE application_id = ? AND status = 'UNDER_REVIEW'";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, a.getStatus().name());
+            ps.setTimestamp(2, Timestamp.valueOf(a.getDecidedAt()));
+            ps.setString(3, a.getReviewerCode());
+            ps.setString(4, a.getDecisionReason());
+            ps.setInt(5, a.getApplicationId());
+            return ps.executeUpdate();
+        }
+    }
 
 
     private LoanApplication map(ResultSet rs) throws SQLException {
@@ -180,5 +193,13 @@ public class ApplicationDao {
 
     private LocalDateTime toLdt(Timestamp ts) {
         return ts == null ? null : ts.toLocalDateTime();
+    }
+        public int markDisbursed(Connection conn, int applicationId) throws SQLException {
+        String sql = "UPDATE loan_application SET status = 'DISBURSED' "
+                + "WHERE application_id = ? AND status = 'APPROVED'";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, applicationId);
+            return ps.executeUpdate();
+        }
     }
 }
