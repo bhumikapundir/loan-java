@@ -162,6 +162,20 @@ public class ApplicationDao {
             return ps.executeUpdate();
         }
     }
+        public List<LoanApplication> findByStatus(Connection conn, Status status) throws SQLException {
+        String sql = "SELECT " + COLUMNS
+                + " FROM loan_application WHERE status = ? ORDER BY submitted_at, application_id";
+        List<LoanApplication> result = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, status.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(map(rs));
+                }
+            }
+        }
+        return result;
+    }
 
 
     private LoanApplication map(ResultSet rs) throws SQLException {

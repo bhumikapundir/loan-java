@@ -9,6 +9,7 @@ import com.newgen.loan.model.Product;
 import com.newgen.loan.service.ApplicationService;
 import com.newgen.loan.service.CustomerService;
 import com.newgen.loan.util.AmountFormatter;
+import com.newgen.loan.utility.OverdueReviewUtility;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -33,6 +34,8 @@ public class MainMenu {
             System.out.println("1. Create customer");
             System.out.println("2. Search customer");
             System.out.println("3. Loan applications");
+            System.out.println("4. Review, form and disbursement");
+            System.out.println("5. Run overdue-review utility now");
             System.out.println("0. Exit");
             System.out.print("Choose: ");
             String choice = in.nextLine().trim();
@@ -42,6 +45,8 @@ public class MainMenu {
                     case "1": createCustomer(); break;
                     case "2": searchCustomer(); break;
                     case "3": applicationMenu(); break;
+                    case "4": new ReviewMenu(in).run(); break;
+                    case "5": runUtilityNow(); break;
                     case "0":
                         System.out.println("Goodbye.");
                         return;
@@ -51,6 +56,18 @@ public class MainMenu {
             } catch (SQLException e) {
                 System.out.println("Database error: " + e.getMessage());
             }
+        }
+    }
+        private void runUtilityNow() {
+        try {
+            OverdueReviewUtility.Result r = new OverdueReviewUtility().runOnce();
+            System.out.println("Utility finished.");
+            System.out.println("Pending reviews : " + r.pending());
+            System.out.println("Overdue         : " + r.overdue());
+            System.out.println("New alerts      : " + r.newAlerts());
+            System.out.println("CSV file        : " + r.csvFile().toAbsolutePath());
+        } catch (Exception e) {
+            System.out.println("Utility failed: " + e.getMessage());
         }
     }
 

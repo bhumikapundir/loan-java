@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Properties;
+import java.time.LocalTime;
 
 public class ProductRules {
 
@@ -21,6 +22,7 @@ public class ProductRules {
     private static int maxAge;
     private static BigDecimal maxFoir;
     private static int overdueDays;
+    private static LocalTime runTime;
 
     static {
         try (InputStream in = ProductRules.class.getClassLoader()
@@ -45,6 +47,7 @@ public class ProductRules {
         maxAge = integer("age.max");
         maxFoir = dec("foir.max");
         overdueDays = integer("overdue.days");
+        runTime = LocalTime.parse(get("utility.runTime"));
     }
 
     private static String get(String key) {
@@ -68,4 +71,5 @@ public class ProductRules {
     public static int maxAge() { return maxAge; }
     public static BigDecimal maxFoir() { return maxFoir; }
     public static int overdueDays() { return overdueDays; }
+    public static LocalTime runTime() { return runTime; }
 }

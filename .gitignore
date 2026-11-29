@@ -6,3 +6,4 @@ out/
 *.log
 src/main/resources/config.properties
 forms/
+reports/
