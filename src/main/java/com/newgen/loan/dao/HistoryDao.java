@@ -31,7 +31,8 @@ public class HistoryDao {
             ps.setString(4, newStatus == null ? null : newStatus.name());
             ps.setString(5, performedBy);
             ps.setTimestamp(6, Timestamp.valueOf(performedAt));
-            ps.setString(7, remarks);
+            ps.setString(7, remarks == null || remarks.length() <= 500
+                 ? remarks : remarks.substring(0, 500));
             ps.executeUpdate();
         }
     }

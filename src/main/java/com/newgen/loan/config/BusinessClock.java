@@ -6,7 +6,7 @@ import java.time.LocalTime;
 
 public class BusinessClock {
 
-    private static LocalDate overrideDate = null;
+    private static volatile LocalDate overrideDate = null;
 
     public static void setBusinessDate(LocalDate date) {
         overrideDate = date;

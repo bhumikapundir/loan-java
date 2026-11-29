@@ -1,16 +1,14 @@
 package com.newgen.loan.service;
 
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.newgen.loan.config.BusinessClock;
-import com.newgen.loan.config.ProductRules;
 import com.newgen.loan.dao.CustomerDao;
 import com.newgen.loan.exception.ValidationException;
 import com.newgen.loan.model.Customer;
-
-import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.Period;
-import java.util.ArrayList;
-import java.util.List;
 
 public class CustomerService {
 
@@ -50,7 +48,8 @@ public class CustomerService {
         }
         return dao.save(c);
     }
-        public Customer findById(int id) throws SQLException {
+
+    public Customer findById(int id) throws SQLException {
         return dao.findById(id);
     }
 

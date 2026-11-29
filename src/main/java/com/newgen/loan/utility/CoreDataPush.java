@@ -1,5 +1,9 @@
 package com.newgen.loan.utility;
 
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.List;
+
 import com.newgen.loan.config.BusinessClock;
 import com.newgen.loan.config.DbConnection;
 import com.newgen.loan.dao.ApplicationDao;
@@ -11,13 +15,10 @@ import com.newgen.loan.model.Customer;
 import com.newgen.loan.model.LoanApplication;
 import com.newgen.loan.model.Status;
 
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.List;
-
 public class CoreDataPush {
 
-    public record Result(int found, int pushed, int failed) { }
+    public record Result(int found, int pushed, int failed) {
+    }
 
     private final ApplicationDao appDao = new ApplicationDao();
     private final CustomerDao customerDao = new CustomerDao();

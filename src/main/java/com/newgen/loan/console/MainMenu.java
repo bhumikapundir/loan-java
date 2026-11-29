@@ -1,5 +1,12 @@
 package com.newgen.loan.console;
 
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Scanner;
+
 import com.newgen.loan.config.BusinessClock;
 import com.newgen.loan.dao.HistoryDao;
 import com.newgen.loan.exception.ValidationException;
@@ -10,13 +17,6 @@ import com.newgen.loan.service.ApplicationService;
 import com.newgen.loan.service.CustomerService;
 import com.newgen.loan.util.AmountFormatter;
 import com.newgen.loan.utility.OverdueReviewUtility;
-
-import java.math.BigDecimal;
-import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.List;
-import java.util.Scanner;
 
 public class MainMenu {
 
@@ -43,12 +43,24 @@ public class MainMenu {
 
             try {
                 switch (choice) {
-                    case "1": createCustomer(); break;
-                    case "2": searchCustomer(); break;
-                    case "3": applicationMenu(); break;
-                    case "4": new ReviewMenu(in).run(); break;
-                    case "5": runUtilityNow(); break;
-                    case "6": new ReportMenu(in).run(); break;
+                    case "1":
+                        createCustomer();
+                        break;
+                    case "2":
+                        searchCustomer();
+                        break;
+                    case "3":
+                        applicationMenu();
+                        break;
+                    case "4":
+                        new ReviewMenu(in).run();
+                        break;
+                    case "5":
+                        runUtilityNow();
+                        break;
+                    case "6":
+                        new ReportMenu(in).run();
+                        break;
                     case "0":
                         System.out.println("Goodbye.");
                         return;
@@ -60,7 +72,8 @@ public class MainMenu {
             }
         }
     }
-        private void runUtilityNow() {
+
+    private void runUtilityNow() {
         try {
             OverdueReviewUtility.Result r = new OverdueReviewUtility().runOnce();
             System.out.println("Utility finished.");
@@ -174,13 +187,26 @@ public class MainMenu {
 
             try {
                 switch (choice) {
-                    case "1": createDraft(); break;
-                    case "2": editDraft(); break;
-                    case "3": submitApplication(); break;
-                    case "4": viewDetails(); break;
-                    case "5": viewHistory(); break;
-                    case "6": listByCustomer(); break;
-                    case "0": return;
+                    case "1":
+                        createDraft();
+                        break;
+                    case "2":
+                        editDraft();
+                        break;
+                    case "3":
+                        submitApplication();
+                        break;
+                    case "4":
+                        viewDetails();
+                        break;
+                    case "5":
+                        viewHistory();
+                        break;
+                    case "6":
+                        listByCustomer();
+                        break;
+                    case "0":
+                        return;
                     default:
                         System.out.println("Invalid choice, please try again.");
                 }
@@ -288,7 +314,8 @@ public class MainMenu {
                 + AmountFormatter.format(a.getExistingMonthlyObligations()));
         System.out.println("Interest rate  : " + dash(a.getAnnualInterestRate()));
         System.out.println("Proposed EMI   : " + (a.getProposedEmi() == null
-                ? "-" : AmountFormatter.format(a.getProposedEmi())));
+                ? "-"
+                : AmountFormatter.format(a.getProposedEmi())));
         System.out.println("FOIR           : " + dash(a.getFoirPercentage()));
         System.out.println("Eligible       : " + dash(a.getEligible()));
         System.out.println("Reasons        : " + dash(a.getEligibilityReasons()));

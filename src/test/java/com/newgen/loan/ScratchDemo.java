@@ -19,7 +19,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 
-public class App {
+public class ScratchDemo {
 
     static final ApplicationService apps = new ApplicationService();
     static final DisbursementService disb = new DisbursementService();

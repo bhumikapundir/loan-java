@@ -2,33 +2,42 @@ package com.newgen.loan.service;
 
 import com.newgen.loan.config.BusinessClock;
 import com.newgen.loan.config.DbConnection;
+import com.newgen.loan.config.ProductRules;
 import com.newgen.loan.dao.ApplicationDao;
 import com.newgen.loan.dao.CustomerDao;
 import com.newgen.loan.dao.HistoryDao;
 import com.newgen.loan.exception.ValidationException;
+import com.newgen.loan.model.Customer;
 import com.newgen.loan.model.LoanApplication;
 import com.newgen.loan.model.Status;
-import com.newgen.loan.config.ProductRules;
-import com.newgen.loan.model.Customer;
 import com.newgen.loan.util.AmountFormatter;
 
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
-
-import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.io.IOException;
-import java.nio.file.Path;
 
 public class ApplicationService {
 
     private final ApplicationDao appDao = new ApplicationDao();
     private final HistoryDao historyDao = new HistoryDao();
     private final CustomerDao customerDao = new CustomerDao();
+
+    // Test switch: when true, submit() fails after the update to prove rollback.
+    private boolean simulateFailure = false;
+
+    public void setSimulateFailure(boolean simulateFailure) {
+        this.simulateFailure = simulateFailure;
+    }
+
+    // ------------------------------------------------------------ validation
 
     private List<String> validateInputs(BigDecimal amount, int tenure,
                                         BigDecimal income, BigDecimal obligations) {
@@ -48,6 +57,8 @@ public class ApplicationService {
         return errors;
     }
 
+    // ------------------------------------------------------------ draft
+
     public LoanApplication createDraft(LoanApplication a, String userCode)
             throws ValidationException, SQLException {
         List<String> errors = validateInputs(a.getRequestedAmount(), a.getTenureMonths(),
@@ -58,9 +69,21 @@ public class ApplicationService {
         if (customerDao.findById(a.getCustomerId()) == null) {
             errors.add("Customer not found: id " + a.getCustomerId());
         }
+        if (a.getBranchCode() == null || a.getBranchCode().isBlank()) {
+            errors.add("Branch code is required");
+        } else if (a.getBranchCode().trim().length() > 10) {
+            errors.add("Branch code must be 10 characters or less");
+        }
+        if (a.getBranchName() == null || a.getBranchName().isBlank()) {
+            errors.add("Branch name is required");
+        } else if (a.getBranchName().trim().length() > 100) {
+            errors.add("Branch name must be 100 characters or less");
+        }
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
         }
+        a.setBranchCode(a.getBranchCode().trim().toUpperCase());
+        a.setBranchName(a.getBranchName().trim());
 
         try (Connection conn = DbConnection.getConnection()) {
             conn.setAutoCommit(false);
@@ -124,9 +147,23 @@ public class ApplicationService {
         }
     }
 
+    // ------------------------------------------------------------ lookups
+
+    public LoanApplication findById(int id) throws SQLException {
+        try (Connection conn = DbConnection.getConnection()) {
+            return appDao.findById(conn, id);
+        }
+    }
+
     public LoanApplication findByNumber(String number) throws SQLException {
         try (Connection conn = DbConnection.getConnection()) {
             return appDao.findByNumber(conn, number);
+        }
+    }
+
+    public List<LoanApplication> findByCustomer(int customerId) throws SQLException {
+        try (Connection conn = DbConnection.getConnection()) {
+            return appDao.findByCustomer(conn, customerId);
         }
     }
 
@@ -135,22 +172,8 @@ public class ApplicationService {
             return historyDao.findByApplication(conn, applicationId);
         }
     }
-        private boolean simulateFailure = false;
 
-    public void setSimulateFailure(boolean simulateFailure) {
-        this.simulateFailure = simulateFailure;
-    }
-
-    public LoanApplication findById(int id) throws SQLException {
-        try (Connection conn = DbConnection.getConnection()) {
-            return appDao.findById(conn, id);
-        }
-    }
-    public List<LoanApplication> findByCustomer(int customerId) throws SQLException {
-        try (Connection conn = DbConnection.getConnection()) {
-           return appDao.findByCustomer(conn, customerId);
-        }
-    }
+    // ------------------------------------------------------------ submit
 
     public LoanApplication submit(int applicationId, String userCode)
             throws ValidationException, SQLException {
@@ -169,7 +192,8 @@ public class ApplicationService {
 
                 Customer customer = customerDao.findById(a.getCustomerId());
                 if (customer == null) {
-                         throw new ValidationException(List.of("Customer not found for this application"));
+                    throw new ValidationException(
+                            List.of("Customer not found for this application"));
                 }
                 ProductRules.Rule rule = ProductRules.forProduct(a.getProduct());
                 List<String> reasons = new ArrayList<>();
@@ -188,10 +212,12 @@ public class ApplicationService {
 
                 if (a.getRequestedAmount().compareTo(rule.minAmount()) < 0
                         || a.getRequestedAmount().compareTo(rule.maxAmount()) > 0) {
-                    reasons.add("Amount must be between " + AmountFormatter.format(rule.minAmount())
+                    reasons.add("Amount must be between "
+                            + AmountFormatter.format(rule.minAmount())
                             + " and " + AmountFormatter.format(rule.maxAmount()));
                 }
-                if (a.getTenureMonths() < rule.minTenure() || a.getTenureMonths() > rule.maxTenure()) {
+                if (a.getTenureMonths() < rule.minTenure()
+                        || a.getTenureMonths() > rule.maxTenure()) {
                     reasons.add("Tenure must be between " + rule.minTenure() + " and "
                             + rule.maxTenure() + " months");
                 }
@@ -202,10 +228,17 @@ public class ApplicationService {
 
                 BigDecimal emi = EmiCalculator.calculateEmi(
                         a.getRequestedAmount(), rule.interestRate(), a.getTenureMonths());
+                // Rounded FOIR is stored and displayed; the pass/fail test below is exact.
                 BigDecimal foir = EmiCalculator.calculateFoir(
                         a.getExistingMonthlyObligations(), emi, a.getMonthlyIncome());
-                if (foir.compareTo(ProductRules.maxFoir()) > 0) {
-                    reasons.add("FOIR " + foir + "% is above the maximum "
+
+                BigDecimal paymentsX100 = a.getExistingMonthlyObligations().add(emi)
+                        .multiply(BigDecimal.valueOf(100));
+                BigDecimal limitX100 = ProductRules.maxFoir().multiply(a.getMonthlyIncome());
+                if (paymentsX100.compareTo(limitX100) > 0) {
+                    BigDecimal exactFoir = paymentsX100.divide(
+                            a.getMonthlyIncome(), 4, RoundingMode.HALF_UP);
+                    reasons.add("FOIR " + exactFoir + "% is above the maximum "
                             + ProductRules.maxFoir() + "%");
                 }
 
@@ -249,7 +282,10 @@ public class ApplicationService {
             }
         }
     }
-        public LoanApplication decide(int applicationId, Status target,
+
+    // ------------------------------------------------------------ reviewer decision
+
+    public LoanApplication decide(int applicationId, Status target,
                                   String reviewerCode, String reason)
             throws ValidationException, SQLException {
         List<String> errors = new ArrayList<>();
@@ -258,9 +294,14 @@ public class ApplicationService {
         }
         if (reviewerCode == null || reviewerCode.isBlank()) {
             errors.add("Reviewer code is required");
+        } else if (reviewerCode.trim().length() > 20) {
+            errors.add("Reviewer code must be 20 characters or less");
         }
         if (target == Status.REJECTED && (reason == null || reason.isBlank())) {
             errors.add("Rejection reason is required");
+        }
+        if (reason != null && reason.trim().length() > 500) {
+            errors.add("Reason must be 500 characters or less");
         }
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
@@ -282,9 +323,10 @@ public class ApplicationService {
 
                 LocalDateTime now = BusinessClock.now();
                 Status old = a.getStatus();
+                String reviewer = reviewerCode.trim();
                 a.setStatus(target);
                 a.setDecidedAt(now);
-                a.setReviewerCode(reviewerCode);
+                a.setReviewerCode(reviewer);
                 a.setDecisionReason((reason == null || reason.isBlank())
                         ? "Approved by reviewer" : reason.trim());
 
@@ -293,7 +335,7 @@ public class ApplicationService {
                 }
                 historyDao.insert(conn, applicationId,
                         target == Status.APPROVED ? "APPROVE" : "REJECT",
-                        old, target, reviewerCode, now, a.getDecisionReason());
+                        old, target, reviewer, now, a.getDecisionReason());
                 conn.commit();
                 return a;
             } catch (Exception e) {
@@ -302,7 +344,10 @@ public class ApplicationService {
             }
         }
     }
-        public Path generateForm(int applicationId, String userCode)
+
+    // ------------------------------------------------------------ application form
+
+    public Path generateForm(int applicationId, String userCode)
             throws ValidationException, SQLException {
         try (Connection conn = DbConnection.getConnection()) {
             conn.setAutoCommit(false);
@@ -318,7 +363,8 @@ public class ApplicationService {
                 }
                 Customer c = customerDao.findById(a.getCustomerId());
                 if (c == null) {
-                    throw new ValidationException(List.of("Customer not found for this application"));
+                    throw new ValidationException(
+                            List.of("Customer not found for this application"));
                 }
 
                 Path file;

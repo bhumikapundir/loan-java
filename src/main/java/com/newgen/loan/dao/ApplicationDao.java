@@ -1,10 +1,6 @@
 
 package com.newgen.loan.dao;
 
-import com.newgen.loan.model.LoanApplication;
-import com.newgen.loan.model.Product;
-import com.newgen.loan.model.Status;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -15,10 +11,13 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.newgen.loan.model.LoanApplication;
+import com.newgen.loan.model.Product;
+import com.newgen.loan.model.Status;
+
 public class ApplicationDao {
 
-    private static final String COLUMNS =
-            "application_id, application_number, customer_id, product, "
+    private static final String COLUMNS = "application_id, application_number, customer_id, product, "
             + "branch_code, branch_name, requested_amount, tenure_months, "
             + "monthly_income, existing_monthly_obligations, annual_interest_rate, "
             + "proposed_emi, foir_percentage, eligible, eligibility_reasons, status, "
@@ -128,7 +127,8 @@ public class ApplicationDao {
             }
         }
     }
-        public int updateSubmission(Connection conn, LoanApplication a) throws SQLException {
+
+    public int updateSubmission(Connection conn, LoanApplication a) throws SQLException {
         String sql = "UPDATE loan_application SET annual_interest_rate = ?, proposed_emi = ?, "
                 + "foir_percentage = ?, eligible = ?, eligibility_reasons = ?, status = ?, "
                 + "submitted_at = ?, decided_at = ?, reviewer_code = ?, decision_reason = ? "
@@ -142,14 +142,16 @@ public class ApplicationDao {
             ps.setString(6, a.getStatus().name());
             ps.setTimestamp(7, Timestamp.valueOf(a.getSubmittedAt()));
             ps.setTimestamp(8, a.getDecidedAt() == null
-                    ? null : Timestamp.valueOf(a.getDecidedAt()));
+                    ? null
+                    : Timestamp.valueOf(a.getDecidedAt()));
             ps.setString(9, a.getReviewerCode());
             ps.setString(10, a.getDecisionReason());
             ps.setInt(11, a.getApplicationId());
             return ps.executeUpdate();
         }
     }
-        public int updateDecision(Connection conn, LoanApplication a) throws SQLException {
+
+    public int updateDecision(Connection conn, LoanApplication a) throws SQLException {
         String sql = "UPDATE loan_application SET status = ?, decided_at = ?, "
                 + "reviewer_code = ?, decision_reason = ? "
                 + "WHERE application_id = ? AND status = 'UNDER_REVIEW'";
@@ -162,7 +164,8 @@ public class ApplicationDao {
             return ps.executeUpdate();
         }
     }
-        public List<LoanApplication> findByStatus(Connection conn, Status status) throws SQLException {
+
+    public List<LoanApplication> findByStatus(Connection conn, Status status) throws SQLException {
         String sql = "SELECT " + COLUMNS
                 + " FROM loan_application WHERE status = ? ORDER BY submitted_at, application_id";
         List<LoanApplication> result = new ArrayList<>();
@@ -176,7 +179,8 @@ public class ApplicationDao {
         }
         return result;
     }
-        public LoanApplication findByIdForUpdate(Connection conn, int id) throws SQLException {
+
+    public LoanApplication findByIdForUpdate(Connection conn, int id) throws SQLException {
         String sql = "SELECT " + COLUMNS
                 + " FROM loan_application WHERE application_id = ? FOR UPDATE";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -195,7 +199,6 @@ public class ApplicationDao {
             return ps.executeUpdate();
         }
     }
-
 
     private LoanApplication map(ResultSet rs) throws SQLException {
         LoanApplication a = new LoanApplication();
@@ -227,7 +230,8 @@ public class ApplicationDao {
     private LocalDateTime toLdt(Timestamp ts) {
         return ts == null ? null : ts.toLocalDateTime();
     }
-        public int markDisbursed(Connection conn, int applicationId) throws SQLException {
+
+    public int markDisbursed(Connection conn, int applicationId) throws SQLException {
         String sql = "UPDATE loan_application SET status = 'DISBURSED' "
                 + "WHERE application_id = ? AND status = 'APPROVED'";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {

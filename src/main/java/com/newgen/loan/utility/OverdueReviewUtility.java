@@ -1,16 +1,5 @@
 package com.newgen.loan.utility;
 
-import com.newgen.loan.config.BusinessClock;
-import com.newgen.loan.config.DbConnection;
-import com.newgen.loan.config.ProductRules;
-import com.newgen.loan.dao.AlertDao;
-import com.newgen.loan.dao.ApplicationDao;
-import com.newgen.loan.dao.CustomerDao;
-import com.newgen.loan.dao.UtilityRunDao;
-import com.newgen.loan.model.Customer;
-import com.newgen.loan.model.LoanApplication;
-import com.newgen.loan.model.Status;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,9 +12,21 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import com.newgen.loan.config.BusinessClock;
+import com.newgen.loan.config.DbConnection;
+import com.newgen.loan.config.ProductRules;
+import com.newgen.loan.dao.AlertDao;
+import com.newgen.loan.dao.ApplicationDao;
+import com.newgen.loan.dao.CustomerDao;
+import com.newgen.loan.dao.UtilityRunDao;
+import com.newgen.loan.model.Customer;
+import com.newgen.loan.model.LoanApplication;
+import com.newgen.loan.model.Status;
+
 public class OverdueReviewUtility {
 
-    public record Result(int pending, int overdue, int newAlerts, Path csvFile) { }
+    public record Result(int pending, int overdue, int newAlerts, Path csvFile) {
+    }
 
     private static final Path DIR = Paths.get("reports");
 
@@ -34,7 +35,7 @@ public class OverdueReviewUtility {
     private final AlertDao alertDao = new AlertDao();
     private final UtilityRunDao runDao = new UtilityRunDao();
 
-       public Result runOnce() throws SQLException, IOException {
+    public Result runOnce() throws SQLException, IOException {
         synchronized (OverdueReviewUtility.class) {
             return doRun();
         }

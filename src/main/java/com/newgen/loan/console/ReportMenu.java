@@ -1,16 +1,16 @@
 package com.newgen.loan.console;
 
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Scanner;
+
 import com.newgen.loan.config.BusinessClock;
 import com.newgen.loan.config.ProductRules;
 import com.newgen.loan.dao.ReportDao;
 import com.newgen.loan.model.Product;
 import com.newgen.loan.model.Status;
 import com.newgen.loan.util.TablePrinter;
-
-import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.Scanner;
 
 public class ReportMenu {
 
@@ -37,16 +37,30 @@ public class ReportMenu {
 
             try {
                 switch (choice) {
-                    case "1": register(); break;
-                    case "2": pipeline(); break;
-                    case "3": disbursement(); break;
-                    case "4": overdue(); break;
-                    case "5": show("Customers without disbursement",
-                            reports.run("R5_CUSTOMERS_WITHOUT_DISBURSEMENT")); break;
-                    case "6": show("Repeat applicants",
-                            reports.run("R6_REPEAT_APPLICANTS")); break;
-                    case "0": return;
-                    default: System.out.println("Invalid choice, please try again.");
+                    case "1":
+                        register();
+                        break;
+                    case "2":
+                        pipeline();
+                        break;
+                    case "3":
+                        disbursement();
+                        break;
+                    case "4":
+                        overdue();
+                        break;
+                    case "5":
+                        show("Customers without disbursement",
+                                reports.run("R5_CUSTOMERS_WITHOUT_DISBURSEMENT"));
+                        break;
+                    case "6":
+                        show("Repeat applicants",
+                                reports.run("R6_REPEAT_APPLICANTS"));
+                        break;
+                    case "0":
+                        return;
+                    default:
+                        System.out.println("Invalid choice, please try again.");
                 }
             } catch (SQLException e) {
                 System.out.println("Database error: " + e.getMessage());
@@ -106,10 +120,18 @@ public class ReportMenu {
         System.out.print("Choose: ");
         String name;
         switch (in.nextLine().trim()) {
-            case "1": name = "R3A_DISBURSEMENT_DAILY"; break;
-            case "2": name = "R3B_DISBURSEMENT_MONTHLY"; break;
-            case "3": name = "R3C_DISBURSEMENT_QUARTERLY"; break;
-            case "4": name = "R3D_DISBURSEMENT_BY_BRANCH"; break;
+            case "1":
+                name = "R3A_DISBURSEMENT_DAILY";
+                break;
+            case "2":
+                name = "R3B_DISBURSEMENT_MONTHLY";
+                break;
+            case "3":
+                name = "R3C_DISBURSEMENT_QUARTERLY";
+                break;
+            case "4":
+                name = "R3D_DISBURSEMENT_BY_BRANCH";
+                break;
             default:
                 System.out.println("Invalid choice.");
                 return;
@@ -120,7 +142,8 @@ public class ReportMenu {
     private void overdue() throws SQLException {
         LocalDate today = BusinessClock.today();
         show("Overdue reviews as of " + today + " (more than " + ProductRules.overdueDays()
-                + " days)", reports.run("R4_OVERDUE_REVIEWS", today, today,
-                ProductRules.overdueDays()));
+                + " days)",
+                reports.run("R4_OVERDUE_REVIEWS", today, today,
+                        ProductRules.overdueDays()));
     }
 }
