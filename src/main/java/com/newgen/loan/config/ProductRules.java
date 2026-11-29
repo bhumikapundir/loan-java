@@ -23,6 +23,7 @@ public class ProductRules {
     private static BigDecimal maxFoir;
     private static int overdueDays;
     private static LocalTime runTime;
+    private static int corePushSeconds;
 
     static {
         try (InputStream in = ProductRules.class.getClassLoader()
@@ -48,6 +49,7 @@ public class ProductRules {
         maxFoir = dec("foir.max");
         overdueDays = integer("overdue.days");
         runTime = LocalTime.parse(get("utility.runTime"));
+        corePushSeconds = integer("corepush.intervalSeconds");
     }
 
     private static String get(String key) {
@@ -72,4 +74,5 @@ public class ProductRules {
     public static BigDecimal maxFoir() { return maxFoir; }
     public static int overdueDays() { return overdueDays; }
     public static LocalTime runTime() { return runTime; }
+    public static int corePushSeconds() { return corePushSeconds; }
 }

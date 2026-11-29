@@ -176,6 +176,25 @@ public class ApplicationDao {
         }
         return result;
     }
+        public LoanApplication findByIdForUpdate(Connection conn, int id) throws SQLException {
+        String sql = "SELECT " + COLUMNS
+                + " FROM loan_application WHERE application_id = ? FOR UPDATE";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? map(rs) : null;
+            }
+        }
+    }
+
+    public int markExit(Connection conn, int applicationId) throws SQLException {
+        String sql = "UPDATE loan_application SET status = 'EXIT' "
+                + "WHERE application_id = ? AND status = 'DISBURSED'";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, applicationId);
+            return ps.executeUpdate();
+        }
+    }
 
 
     private LoanApplication map(ResultSet rs) throws SQLException {
