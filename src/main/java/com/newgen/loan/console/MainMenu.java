@@ -36,6 +36,7 @@ public class MainMenu {
             System.out.println("3. Loan applications");
             System.out.println("4. Review, form and disbursement");
             System.out.println("5. Run overdue-review utility now");
+            System.out.println("6. Reports");
             System.out.println("0. Exit");
             System.out.print("Choose: ");
             String choice = in.nextLine().trim();
@@ -47,6 +48,7 @@ public class MainMenu {
                     case "3": applicationMenu(); break;
                     case "4": new ReviewMenu(in).run(); break;
                     case "5": runUtilityNow(); break;
+                    case "6": new ReportMenu(in).run(); break;
                     case "0":
                         System.out.println("Goodbye.");
                         return;
