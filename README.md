@@ -1,4 +1,3 @@
-# loan-java
 # Mini Loan Origination Application
 
 A menu-driven console application that takes a customer from loan application to
