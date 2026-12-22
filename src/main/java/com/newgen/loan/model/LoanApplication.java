@@ -26,6 +26,9 @@ public class LoanApplication {
     private LocalDateTime decidedAt;
     private String reviewerCode;
     private String decisionReason;
+    private String creditApproverCode;
+    private LocalDateTime creditDecidedAt;
+    private String creditRemarks;
 
     public int getApplicationId() { return applicationId; }
     public void setApplicationId(int v) { this.applicationId = v; }
@@ -89,6 +92,15 @@ public class LoanApplication {
 
     public String getDecisionReason() { return decisionReason; }
     public void setDecisionReason(String v) { this.decisionReason = v; }
+
+    public String getCreditApproverCode() { return creditApproverCode; }
+    public void setCreditApproverCode(String v) { this.creditApproverCode = v; }
+
+    public LocalDateTime getCreditDecidedAt() { return creditDecidedAt; }
+    public void setCreditDecidedAt(LocalDateTime v) { this.creditDecidedAt = v; }
+
+    public String getCreditRemarks() { return creditRemarks; }
+    public void setCreditRemarks(String v) { this.creditRemarks = v; }
 
     @Override
     public String toString() {
