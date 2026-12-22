@@ -18,7 +18,7 @@ public class DbConnection {
                 throw new IllegalStateException(
                         "config.properties not found in src/main/resources");
             }
-            props.load(in);
+            props.load(in);    //read config.properties
         } catch (IOException e) {
             throw new IllegalStateException("Could not read config.properties", e);
         }

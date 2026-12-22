@@ -16,7 +16,8 @@ CREATE TABLE customer (
     date_of_birth DATE         NOT NULL,
     mobile        CHAR(10)     NOT NULL UNIQUE,
     address       VARCHAR(255),
-    kyc_details   VARCHAR(255)
+    kyc_details   VARCHAR(255),
+    CONSTRAINT chk_mobile CHECK (mobile REGEXP '^[0-9]{10}$')
 );
 
 CREATE TABLE loan_application (
@@ -40,9 +41,17 @@ CREATE TABLE loan_application (
     submitted_at                 DATETIME,
     decided_at                   DATETIME,
     reviewer_code                VARCHAR(20),
-    decision_reason              VARCHAR(500),
+        decision_reason              VARCHAR(500),
+    credit_approver_code         VARCHAR(20),
+    credit_decided_at            DATETIME,
+    credit_remarks               VARCHAR(500),
     CONSTRAINT fk_app_customer FOREIGN KEY (customer_id)
-        REFERENCES customer(customer_id)
+        REFERENCES customer(customer_id),
+    CONSTRAINT chk_product CHECK (product IN ('PERSONAL','EDUCATION')),
+    CONSTRAINT chk_status CHECK (status IN ('DRAFT','UNDER_REVIEW',
+        'CREDIT_APPROVAL','APPROVED','REJECTED','DISBURSED','EXIT')),
+    CONSTRAINT chk_values CHECK (requested_amount > 0 AND tenure_months > 0
+        AND monthly_income > 0 AND existing_monthly_obligations >= 0)
 );
 CREATE TABLE disbursement (
     disbursement_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -97,5 +106,7 @@ CREATE TABLE ng_core_banking (
     kyc_details      VARCHAR(255),
     approved_amount  DECIMAL(15,2) NOT NULL,
     disbursed_amount DECIMAL(15,2) NOT NULL,
-    disbursed_date   DATETIME      NOT NULL
+    disbursed_date   DATETIME      NOT NULL,
+        CONSTRAINT fk_core_app FOREIGN KEY (application_id)
+        REFERENCES loan_application(application_id)
 );

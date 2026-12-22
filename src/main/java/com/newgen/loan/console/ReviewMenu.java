@@ -32,11 +32,13 @@ public class ReviewMenu {
         while (true) {
             System.out.println();
             System.out.println("===== REVIEW, FORM AND DISBURSEMENT (user " + user + ") =====");
-            System.out.println("1. Approve an application");
-            System.out.println("2. Reject an application");
-            System.out.println("3. Generate Application Form");
-            System.out.println("4. Disburse an application");
-            System.out.println("5. View application details and history");
+            System.out.println("1. Reviewer: approve (send to credit approval)");
+            System.out.println("2. Reviewer: reject");
+            System.out.println("3. Credit approval: approve");
+            System.out.println("4. Credit approval: reject");
+            System.out.println("5. Generate Application Form");
+            System.out.println("6. Disburse an application");
+            System.out.println("7. View application details and history");
             System.out.println("0. Back");
             System.out.print("Choose: ");
             String choice = in.nextLine().trim();
@@ -45,9 +47,11 @@ public class ReviewMenu {
                 switch (choice) {
                     case "1": approve(user); break;
                     case "2": reject(user); break;
-                    case "3": form(user); break;
-                    case "4": disburse(user); break;
-                    case "5": details(); break;
+                    case "3": creditApprove(user); break;
+                    case "4": creditReject(user); break;
+                    case "5": form(user); break;
+                    case "6": disburse(user); break;
+                    case "7": details(); break;
                     case "0": return;
                     default: System.out.println("Invalid choice, please try again.");
                 }
@@ -75,7 +79,7 @@ public class ReviewMenu {
     private void approve(String user) throws ValidationException, SQLException {
         LoanApplication a = load();
         if (a == null) return;
-        LoanApplication r = apps.decide(a.getApplicationId(), Status.APPROVED, user, null);
+        LoanApplication r = apps.decide(a.getApplicationId(), Status.CREDIT_APPROVAL, user, null);
         System.out.println("Status is now " + r.getStatus() + " (amount "
                 + AmountFormatter.format(r.getRequestedAmount()) + ", tenure "
                 + r.getTenureMonths() + " months unchanged)");
@@ -87,6 +91,24 @@ public class ReviewMenu {
         System.out.print("Rejection reason: ");
         String reason = in.nextLine().trim();
         LoanApplication r = apps.decide(a.getApplicationId(), Status.REJECTED, user, reason);
+        System.out.println("Status is now " + r.getStatus() + ". Reason: " + r.getDecisionReason());
+    }
+
+    private void creditApprove(String user) throws ValidationException, SQLException {
+        LoanApplication a = load();
+        if (a == null) return;
+        LoanApplication r = apps.creditDecide(a.getApplicationId(), Status.APPROVED, user, null);
+        System.out.println("Status is now " + r.getStatus() + " (amount "
+                + AmountFormatter.format(r.getRequestedAmount()) + ", tenure "
+                + r.getTenureMonths() + " months unchanged)");
+    }
+
+    private void creditReject(String user) throws ValidationException, SQLException {
+        LoanApplication a = load();
+        if (a == null) return;
+        System.out.print("Rejection reason: ");
+        String reason = in.nextLine().trim();
+        LoanApplication r = apps.creditDecide(a.getApplicationId(), Status.REJECTED, user, reason);
         System.out.println("Status is now " + r.getStatus() + ". Reason: " + r.getDecisionReason());
     }
 
@@ -126,6 +148,8 @@ public class ReviewMenu {
         System.out.println("Eligibility : " + a.getEligibilityReasons());
         System.out.println("Reviewer    : " + a.getReviewerCode());
         System.out.println("Decision    : " + a.getDecisionReason());
+        System.out.println("Credit by   : " + a.getCreditApproverCode());
+        System.out.println("Credit note : " + a.getCreditRemarks());
         System.out.println("History:");
         for (var e : apps.history(a.getApplicationId())) {
             System.out.println("  " + e.performedAt() + "  " + e.action() + " : "

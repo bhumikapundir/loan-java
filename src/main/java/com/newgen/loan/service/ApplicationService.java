@@ -289,8 +289,8 @@ public class ApplicationService {
                                   String reviewerCode, String reason)
             throws ValidationException, SQLException {
         List<String> errors = new ArrayList<>();
-        if (target != Status.APPROVED && target != Status.REJECTED) {
-            errors.add("A reviewer can only approve or reject");
+        if (target != Status.CREDIT_APPROVAL && target != Status.REJECTED) {
+            errors.add("A reviewer can only approve (send to credit approval) or reject");
         }
         if (reviewerCode == null || reviewerCode.isBlank()) {
             errors.add("Reviewer code is required");
@@ -333,9 +333,70 @@ public class ApplicationService {
                 if (appDao.updateDecision(conn, a) != 1) {
                     throw new ValidationException(List.of("Decision could not be saved"));
                 }
-                historyDao.insert(conn, applicationId,
-                        target == Status.APPROVED ? "APPROVE" : "REJECT",
+                    historyDao.insert(conn, applicationId,
+                        target == Status.CREDIT_APPROVAL ? "REVIEW_APPROVE" : "REJECT",
                         old, target, reviewer, now, a.getDecisionReason());
+                conn.commit();
+                return a;
+            } catch (Exception e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+    public LoanApplication creditDecide(int applicationId, Status target,
+                                        String userCode, String reason)
+            throws ValidationException, SQLException {
+        List<String> errors = new ArrayList<>();
+        if (target != Status.APPROVED && target != Status.REJECTED) {
+            errors.add("Credit approval can only approve or reject");
+        }
+        if (userCode == null || userCode.isBlank()) {
+            errors.add("User code is required");
+        } else if (userCode.trim().length() > 20) {
+            errors.add("User code must be 20 characters or less");
+        }
+        if (target == Status.REJECTED && (reason == null || reason.isBlank())) {
+            errors.add("Rejection reason is required");
+        }
+        if (reason != null && reason.trim().length() > 500) {
+            errors.add("Reason must be 500 characters or less");
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+
+        try (Connection conn = DbConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                LoanApplication a = appDao.findById(conn, applicationId);
+                if (a == null) {
+                    throw new ValidationException(List.of("Application not found"));
+                }
+                if (a.getStatus() != Status.CREDIT_APPROVAL
+                        || !a.getStatus().canMoveTo(target)) {
+                    throw new ValidationException(List.of(
+                            "Invalid transition: only CREDIT_APPROVAL can be decided here "
+                                    + "(this one is " + a.getStatus() + ")"));
+                }
+                LocalDateTime now = BusinessClock.now();
+                Status old = a.getStatus();
+                String user = userCode.trim();
+                String remarks = (reason == null || reason.isBlank())
+                        ? "Credit approved" : reason.trim();
+                a.setStatus(target);
+                a.setDecidedAt(now);
+                a.setDecisionReason(remarks);
+                a.setCreditApproverCode(user);
+                a.setCreditDecidedAt(now);
+                a.setCreditRemarks(remarks);
+
+                if (appDao.updateCreditDecision(conn, a) != 1) {
+                    throw new ValidationException(List.of("Credit decision could not be saved"));
+                }
+                historyDao.insert(conn, applicationId,
+                        target == Status.APPROVED ? "CREDIT_APPROVE" : "CREDIT_REJECT",
+                        old, target, user, now, remarks);
                 conn.commit();
                 return a;
             } catch (Exception e) {

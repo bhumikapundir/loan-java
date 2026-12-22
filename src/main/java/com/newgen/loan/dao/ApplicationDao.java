@@ -21,7 +21,8 @@ public class ApplicationDao {
             + "branch_code, branch_name, requested_amount, tenure_months, "
             + "monthly_income, existing_monthly_obligations, annual_interest_rate, "
             + "proposed_emi, foir_percentage, eligible, eligibility_reasons, status, "
-            + "created_at, submitted_at, decided_at, reviewer_code, decision_reason";
+                        + "created_at, submitted_at, decided_at, reviewer_code, decision_reason, "
+            + "credit_approver_code, credit_decided_at, credit_remarks";
 
     public int insert(Connection conn, LoanApplication a) throws SQLException {
         String sql = "INSERT INTO loan_application (application_number, customer_id, "
@@ -224,7 +225,25 @@ public class ApplicationDao {
         a.setDecidedAt(toLdt(rs.getTimestamp("decided_at")));
         a.setReviewerCode(rs.getString("reviewer_code"));
         a.setDecisionReason(rs.getString("decision_reason"));
+        a.setCreditApproverCode(rs.getString("credit_approver_code"));
+        a.setCreditDecidedAt(toLdt(rs.getTimestamp("credit_decided_at")));
+        a.setCreditRemarks(rs.getString("credit_remarks"));
         return a;
+    }
+        public int updateCreditDecision(Connection conn, LoanApplication a) throws SQLException {
+        String sql = "UPDATE loan_application SET status = ?, decided_at = ?, decision_reason = ?, "
+                + "credit_approver_code = ?, credit_decided_at = ?, credit_remarks = ? "
+                + "WHERE application_id = ? AND status = 'CREDIT_APPROVAL'";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, a.getStatus().name());
+            ps.setTimestamp(2, Timestamp.valueOf(a.getDecidedAt()));
+            ps.setString(3, a.getDecisionReason());
+            ps.setString(4, a.getCreditApproverCode());
+            ps.setTimestamp(5, Timestamp.valueOf(a.getCreditDecidedAt()));
+            ps.setString(6, a.getCreditRemarks());
+            ps.setInt(7, a.getApplicationId());
+            return ps.executeUpdate();
+        }
     }
 
     private LocalDateTime toLdt(Timestamp ts) {

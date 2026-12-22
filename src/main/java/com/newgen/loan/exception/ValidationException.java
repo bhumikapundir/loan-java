@@ -1,6 +1,6 @@
 package com.newgen.loan.exception;
 
-import java.util.List;
+import java.util.List; //lists al the errors at once
 
 public class ValidationException extends Exception {
 
