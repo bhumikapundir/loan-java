@@ -37,6 +37,7 @@ public class MainMenu {
             System.out.println("4. Review, form and disbursement");
             System.out.println("5. Run overdue-review utility now");
             System.out.println("6. Reports");
+            System.out.println("7. Set business date");
             System.out.println("0. Exit");
             System.out.print("Choose: ");
             String choice = in.nextLine().trim();
@@ -60,6 +61,9 @@ public class MainMenu {
                         break;
                     case "6":
                         new ReportMenu(in).run();
+                        break;
+                    case "7":
+                        setBusinessDate();
                         break;
                     case "0":
                         System.out.println("Goodbye.");
@@ -397,5 +401,20 @@ public class MainMenu {
         for (String error : e.getErrors()) {
             System.out.println("  - " + error);
         }
+    }
+    private void setBusinessDate() {
+    System.out.print("New business date (yyyy-mm-dd, Enter to reset to today): ");
+    String s = in.nextLine().trim();
+    if (s.isEmpty()) {
+        BusinessClock.reset();
+        System.out.println("Business date reset to " + BusinessClock.today());
+        return;
+    }
+    try {
+        BusinessClock.setBusinessDate(LocalDate.parse(s));
+        System.out.println("Business date is now " + BusinessClock.today());
+    } catch (DateTimeParseException e) {
+        System.out.println("Invalid date. Use yyyy-mm-dd.");
+    }
     }
 }
