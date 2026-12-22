@@ -1,5 +1,7 @@
 package com.newgen.loan.console;
 
+import com.newgen.loan.config.DbConnection;
+import com.newgen.loan.dao.DisbursementDao;
 import com.newgen.loan.exception.ValidationException;
 import com.newgen.loan.model.LoanApplication;
 import com.newgen.loan.model.Status;
@@ -8,6 +10,7 @@ import com.newgen.loan.service.DisbursementService;
 import com.newgen.loan.util.AmountFormatter;
 
 import java.nio.file.Path;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Scanner;
 
@@ -150,6 +153,17 @@ public class ReviewMenu {
         System.out.println("Decision    : " + a.getDecisionReason());
         System.out.println("Credit by   : " + a.getCreditApproverCode());
         System.out.println("Credit note : " + a.getCreditRemarks());
+
+        try (Connection conn = DbConnection.getConnection()) {
+            DisbursementDao.Row d = new DisbursementDao().findByApplication(conn, a.getApplicationId());
+            if (d != null) {
+                System.out.println("Disbursement:");
+                System.out.println("  Reference : " + d.reference());
+                System.out.println("  Amount    : INR " + AmountFormatter.format(d.amount()));
+                System.out.println("  Date      : " + d.disbursedAt());
+            }
+        }
+
         System.out.println("History:");
         for (var e : apps.history(a.getApplicationId())) {
             System.out.println("  " + e.performedAt() + "  " + e.action() + " : "
