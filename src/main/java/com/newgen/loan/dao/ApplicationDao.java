@@ -117,7 +117,7 @@ public class ApplicationDao {
 
     public boolean existsActive(Connection conn, int customerId, Product product) throws SQLException {
         String sql = "SELECT COUNT(*) FROM loan_application WHERE customer_id = ? "
-                + "AND product = ? AND status IN ('DRAFT', 'UNDER_REVIEW', 'APPROVED')";
+                + "AND product = ? AND status IN ('DRAFT', 'UNDER_REVIEW', 'CREDIT_APPROVAL', 'APPROVED')";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, customerId);
             ps.setString(2, product.name());
