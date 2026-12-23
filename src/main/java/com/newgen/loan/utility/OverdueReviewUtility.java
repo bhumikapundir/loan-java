@@ -22,6 +22,7 @@ import com.newgen.loan.dao.UtilityRunDao;
 import com.newgen.loan.model.Customer;
 import com.newgen.loan.model.LoanApplication;
 import com.newgen.loan.model.Status;
+import com.newgen.loan.util.AmountFormatter;
 
 public class OverdueReviewUtility {
 
@@ -70,7 +71,7 @@ public class OverdueReviewUtility {
                 csv.append(csvField(a.getApplicationNumber())).append(',')
                         .append(csvField(c == null ? "" : c.getName())).append(',')
                         .append(a.getProduct()).append(',')
-                        .append(a.getRequestedAmount().toPlainString()).append(',')
+                        .append(csvField(AmountFormatter.format(a.getRequestedAmount()))).append(',')
                         .append(a.getSubmittedAt().toLocalDate()).append(',')
                         .append(days).append(',')
                         .append(isOverdue ? "Yes" : "No").append('\n');

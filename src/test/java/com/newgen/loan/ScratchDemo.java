@@ -71,7 +71,8 @@ public class ScratchDemo {
         LoanApplication a1 = draftFor(newCustomer(), Product.PERSONAL, "100000", 12,
                 "30000", "5000", "BR001", "Meerut Main");
         apps.submit(a1.getApplicationId(), "CLERK01");
-        apps.decide(a1.getApplicationId(), Status.APPROVED, "REV01", null);
+        apps.decide(a1.getApplicationId(), Status.CREDIT_APPROVAL, "REV01", null);
+        apps.creditDecide(a1.getApplicationId(), Status.APPROVED, "CR01", null);
         disb.disburse(a1.getApplicationId(), null, "REV01");
 
         LoanApplication a2 = draftFor(newCustomer(), Product.PERSONAL, "100000", 12,

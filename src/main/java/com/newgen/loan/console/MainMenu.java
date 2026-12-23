@@ -383,9 +383,9 @@ public class MainMenu {
     }
 
     private BigDecimal askDecimal(String label, BigDecimal current) {
-        String s = ask(label + " [" + current.toPlainString() + "]: ");
-        return s.isEmpty() ? current : new BigDecimal(s);
-    }
+        String s = ask(label + " [" + AmountFormatter.format(current) + "]: ");
+        return s.isEmpty() ? current : new BigDecimal(s.replace(",", ""));
+}
 
     private int askInt(String label, int current) {
         String s = ask(label + " [" + current + "]: ");

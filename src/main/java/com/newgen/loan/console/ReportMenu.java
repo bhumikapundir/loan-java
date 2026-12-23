@@ -77,8 +77,8 @@ public class ReportMenu {
     private void register() throws SQLException {
         System.out.print("Product (PERSONAL / EDUCATION, Enter for all): ");
         String product = in.nextLine().trim().toUpperCase();
-        System.out.print("Status (DRAFT / UNDER_REVIEW / APPROVED / REJECTED / DISBURSED / EXIT, "
-                + "Enter for all): ");
+       System.out.print("Status (DRAFT / UNDER_REVIEW / CREDIT_APPROVAL / APPROVED / REJECTED / "
+        + "DISBURSED / EXIT, Enter for all): ");
         String status = in.nextLine().trim().toUpperCase();
         try {
             if (!product.isEmpty()) {

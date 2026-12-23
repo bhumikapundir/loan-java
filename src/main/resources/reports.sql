@@ -66,15 +66,16 @@ ORDER BY period
 
 -- name: R3D_DISBURSEMENT_BY_BRANCH
 -- params: from date, to date
-SELECT a.branch_code,
+SELECT DATE(d.disbursed_at) AS period,
+       a.branch_code,
        a.branch_name,
        COUNT(*) AS disbursements,
        SUM(d.amount) AS total_amount
 FROM disbursement d
 JOIN loan_application a ON a.application_id = d.application_id
 WHERE DATE(d.disbursed_at) BETWEEN ? AND ?
-GROUP BY a.branch_code, a.branch_name
-ORDER BY a.branch_code
+GROUP BY DATE(d.disbursed_at), a.branch_code, a.branch_name
+ORDER BY period, a.branch_code
 
 -- name: R4_OVERDUE_REVIEWS
 -- params: business date, business date, overdue days
